@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Gym Tracker</title>
+
+<style>
+body {
+    font-family: -apple-system;
+    background: #0f0f10;
+    color: white;
+    margin: 0;
+    padding: 15px;
+}
+
+h1 { text-align: center; }
+
+button {
+    background: #ff3b3b;
+    color: white;
+    border: none;
+    padding: 10px;
+    margin: 5px 0;
+    width: 100%;
+    border-radius: 10px;
+    font-size: 16px;
+}
+
+input {
+    width: 100%;
+    padding: 10px;
+    margin: 5px 0;
+    border-radius: 10px;
+    border: none;
+    font-size: 16px;
+}
+
+.card {
+    background: #1c1c1e;
+    padding: 10px;
+    margin: 10px 0;
+    border-radius: 12px;
+}
+
+.set {
+    display: flex;
+    justify-content: space-between;
+    margin: 5px 0;
+}
+
+.suggestions {
+    background: #1c1c1e;
+    border-radius: 10px;
+    max-height: 150px;
+    overflow-y: auto;
+}
+
+.suggestions div {
+    padding: 10px;
+    border-bottom: 1px solid #333;
+    cursor: pointer;
+}
+
+.suggestions div:hover {
+    background: #333;
+}
+</style>
+</head>
+
+<body>
+
+<h1>💪 Тренировка</h1>
+
+<input id="exerciseName" placeholder="Поиск упражнения..." oninput="searchExercise()">
+<div id="suggestions" class="suggestions"></div>
+
+<button onclick="addExercise()">Добавить упражнение</button>
+
+<div id="workout"></div>
+
+<button onclick="saveWorkout()">💾 Сохранить тренировку</button>
+
+<h2>📊 История</h2>
+<div id="history"></div>
+
+<script>
+let workout = [];
+
+const exercisesDB = [
+"Жим лёжа",
+"Жим гантелей",
+"Жим в тренажёре",
+"Приседания",
+"Жим ногами",
+"Становая тяга",
+"Тяга штанги в наклоне",
+"Тяга верхнего блока",
+"Тяга горизонтального блока",
+"Подтягивания",
+"Бицепс со штангой",
+"Бицепс с гантелями",
+"Молотки",
+"Французский жим",
+"Разгибание рук на блоке",
+"Разведения гантелей",
+"Махи в стороны",
+"Жим плечами",
+"Планка",
+"Скручивания"
+];
+
+function searchExercise() {
+    const input = document.getElementById("exerciseName").value.toLowerCase();
+    const container = document.getElementById("suggestions");
+
+    container.innerHTML = "";
+
+    if (!input) return;
+
+    const filtered = exercisesDB.filter(e =>
+        e.toLowerCase().includes(input)
+    );
+
+    filtered.forEach(e => {
+        const div = document.createElement("div");
+        div.innerText = e;
+        div.onclick = () => {
+            document.getElementById("exerciseName").value = e;
+            container.innerHTML = "";
+        };
+        container.appendChild(div);
+    });
+}
+
+function addExercise() {
+    const name = document.getElementById("exerciseName").value;
+    if (!name) return;
+
+    workout.push({ name, sets: [] });
+    document.getElementById("exerciseName").value = "";
+    document.getElementById("suggestions").innerHTML = "";
+    render();
+}
+
+function addSet(index) {
+    const weight = prompt("Вес (кг):");
+    const reps = prompt("Повторения:");
+
+    if (!weight || !reps) return;
+
+    workout[index].sets.push({ weight, reps });
+    render();
+}
+
+function render() {
+    const container = document.getElementById("workout");
+    container.innerHTML = "";
+
+    workout.forEach((ex, i) => {
+        let setsHTML = ex.sets.map(s =>
+            `<div class="set">${s.weight} кг × ${s.reps}</div>`
+        ).join("");
+
+        container.innerHTML += `
+        <div class="card">
+            <b>${ex.name}</b>
+            ${setsHTML}
+            <button onclick="addSet(${i})">+ Подход</button>
+        </div>`;
+    });
+}
+
+function saveWorkout() {
+    const history = JSON.parse(localStorage.getItem("history") || "[]");
+
+    history.push({
+        date: new Date().toLocaleString(),
+        workout
+    });
+
+    localStorage.setItem("history", JSON.stringify(history));
+    workout = [];
+    render();
+    loadHistory();
+}
+
+function loadHistory() {
+    const history = JSON.parse(localStorage.getItem("history") || "[]");
+    const container = document.getElementById("history");
+    container.innerHTML = "";
+
+    history.reverse().forEach(h => {
+        let exercises = h.workout.map(ex =>
+            `<div><b>${ex.name}</b><br>` +
+            ex.sets.map(s => `${s.weight}×${s.reps}`).join(", ") +
+            `</div>`
+        ).join("<br>");
+
+        container.innerHTML += `
+        <div class="card">
+            <small>${h.date}</small><br>
+            ${exercises}
+        </div>`;
+    });
+}
+
+loadHistory();
+</script>
+
+</body>
+</html>
